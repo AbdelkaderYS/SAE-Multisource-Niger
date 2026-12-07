@@ -323,45 +323,41 @@ if (nrow(arlit_dept) > 0) {
 # 9. Figures existantes (cartes, comparaison)
 cat("\n=== 9. Figures ===\n")
 
-# Carte richesse directe
-cat("  Carte richesse directe...\n")
-# Departments with one cluster stay grey: their value would be that single cluster's.
+# Both maps share one style. White means no estimate, said on the figure itself so the
+# map reads without the README.
+poverty_map <- function(data, subtitle) {
+  ggplot(data) +
+    geom_sf(aes(fill = value), color = "grey65", linewidth = 0.15) +
+    scale_fill_gradient(low = "#E3EEF7", high = "#0B5C93", limits = c(0, 1),
+                        labels = scales::percent, name = "Poor households",
+                        na.value = "white") +
+    labs(title = "Poverty rate by department, Niger 2012",
+         subtitle = paste0(subtitle, ", ", sum(!is.na(data$value)), " departments"),
+         caption = paste("White: not estimated. Poor: two poorest national wealth quintiles.",
+                         "Source: DHS Niger 2012; boundaries OCHA COD-AB.", sep = "\n")) +
+    theme_void(base_size = 12) +
+    theme(legend.position = "bottom", legend.key.width = unit(2.5, "cm"),
+          plot.caption = element_text(hjust = 0, colour = "grey30"),
+          plot.margin = margin(10, 10, 10, 10))
+}
+
+# Departments with one cluster stay white: their value would be that single cluster's.
+cat("  Carte directe...\n")
 admin2_direct <- admin2 %>%
-  left_join(direct %>% filter(n_clusters >= 2), by = "dept_id")
+  left_join(direct %>% filter(n_clusters >= 2) %>% dplyr::select(dept_id, value = direct_mean), by = "dept_id")
+ggsave(file.path(OUT_FIG_DIR, "carte_poverty_direct.png"),
+       poverty_map(admin2_direct, "Survey alone (direct estimate)"),
+       width = 8, height = 7, dpi = 300, bg = "white")
 
-p1 <- ggplot() +
-  geom_sf(data = admin2_direct, aes(fill = direct_mean), color = "white", linewidth = 0.2) +
-  scale_fill_gradient(low = "#E3EEF7", high = "#0B5C93", limits = c(0, 1),
-                      labels = scales::percent, name = "Poor households",
-                      na.value = "#F1F3F5") +
-  labs(title = "Poverty headcount by department (direct estimate)",
-       subtitle = "DHS Niger 2012, two poorest national wealth quintiles",
-       x = "Longitude", y = "Latitude") +
-  theme_bw() +
-  theme(legend.position = "bottom")
-ggsave(file.path(OUT_FIG_DIR, "carte_poverty_direct.png"), p1,
-       width = 8, height = 7, dpi = 300)
-
-# Carte EBLUP
-cat("  Carte richesse EBLUP...\n")
+cat("  Carte EBLUP...\n")
+covariates <- sub("^FH-[0-9a-z]+ \\((.*)\\)$", "\\1", best$label)
+covariates <- gsub(" \\+ ", ", ", covariates)
+covariates <- gsub("urban_pct", "urban share", gsub("cnn", "satellite score", gsub("ndvi", "NDVI", covariates)))
 admin2_eblup <- admin2 %>%
-  left_join(
-    sae %>% mutate(eblup = best$eblup) %>% dplyr::select(dept_id, eblup),
-    by = "dept_id"
-  )
-
-p2 <- ggplot() +
-  geom_sf(data = admin2_eblup, aes(fill = eblup), color = "white", linewidth = 0.2) +
-  scale_fill_gradient(low = "#E3EEF7", high = "#0B5C93", limits = c(0, 1),
-                      labels = scales::percent, name = "Poor households",
-                      na.value = "#F1F3F5") +
-  labs(title = "Poverty headcount by department (Fay-Herriot EBLUP)",
-       subtitle = paste0("Model: ", best$label),
-       x = "Longitude", y = "Latitude") +
-  theme_bw() +
-  theme(legend.position = "bottom")
-ggsave(file.path(OUT_FIG_DIR, "carte_poverty_eblup.png"), p2,
-       width = 8, height = 7, dpi = 300)
+  left_join(sae %>% mutate(value = best$eblup) %>% dplyr::select(dept_id, value), by = "dept_id")
+ggsave(file.path(OUT_FIG_DIR, "carte_poverty_eblup.png"),
+       poverty_map(admin2_eblup, paste0("Fay-Herriot model (", covariates, ")")),
+       width = 8, height = 7, dpi = 300, bg = "white")
 
 # Comparaison des CV entre modeles
 cat("  Comparaison des CV...\n")
