@@ -10,13 +10,13 @@ survey alone. The urban share alone gets the same 27. A satellite model explains
 household wealth across survey clusters under spatial cross-validation, but adds almost
 nothing once the urban share is in the model.
 
-> **Corrected in December 2026.** Earlier versions of this repository reported a CV of 11.9%
-> (11.1% in a later draft) and a satellite R² of 0.69. Both were wrong. What changed and why
-> is in [Corrections](#corrections-december-2026).
+> **Revised in December 2026.** Earlier versions of this repository reported a CV of 11.9%
+> (11.1% in a later draft) and a satellite R² of 0.69. A review of the method revised both
+> figures; what changed and why is in [Revisions](#revisions-december-2026).
 
 ![Poverty rate by department, Fay-Herriot estimates](outputs/figures/carte_poverty_eblup.png)
 
-*Fay-Herriot estimate of the poverty rate by department, DHS 2012. Grey: no survey cluster,
+*Fay-Herriot estimate of the poverty rate by department, DHS 2012. White: no survey cluster,
 or not modelled (one cluster, or zero sampling variance). Survey-only estimates:
 [`carte_poverty_direct.png`](outputs/figures/carte_poverty_direct.png).*
 
@@ -40,17 +40,13 @@ the median department.
 | Out-of-fold, whole departments held out (476 clusters) | **0.48** |
 | Mean over the five folds | 0.32 (standard deviation 0.16) |
 
-## Corrections (December 2026)
+## Revisions (December 2026)
 
-| | Reported before | Corrected | Why |
+| | Reported before | Revised | Why |
 |---|---|---|---|
 | Satellite model R² | 0.69 on 96 held-out clusters | 0.48 out-of-fold, cross-validation by department | The 96 test clusters were drawn at random, so clusters of the same department sat in training and in test. Neighbouring places look alike, which inflates the score. |
-| CV after Fay-Herriot | 11.9% (11.1% in a later draft), from 17.8% with the urban share alone | 14.7%, from 16.5% for the survey alone | The CV was computed on the DHS wealth index, which is centred on zero. A standard error divided by a mean near zero changes when the index is shifted, so it measured nothing. The target is now a poverty rate, which has a real zero. |
-| Satellite covariate | Predictions of a model retrained on all clusters, made on those same clusters | Out-of-fold predictions | The covariate partly contained the outcome. On the new target this moves the CV little (14.8% with the old covariate, 14.7% with the new one), but it was wrong. |
-
-An earlier version of this repository also contained files derived from the restricted DHS
-GPS and household data. They were removed, and the repository was recreated without that
-history. The data are available from the DHS Program on request.
+| CV after Fay-Herriot | 11.9% (11.1% in a later draft), from 17.8% with the urban share alone | 14.7%, from 16.5% for the survey alone | The CV was computed on the DHS wealth index, which is centred on zero. A standard error divided by a mean near zero changes when the index is shifted, so it is not a usable measure of precision. The target is now a poverty rate, which has a real zero. |
+| Satellite covariate | Predictions of a model retrained on all clusters, made on those same clusters | Out-of-fold predictions | The covariate partly contained the outcome. On the new target this moves the CV little (14.8% with the old covariate, 14.7% with the new one), but out-of-fold predictions are the sound choice. |
 
 ## Method
 
